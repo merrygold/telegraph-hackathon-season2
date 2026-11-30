@@ -2,7 +2,14 @@
 //   node gauge.mjs      then  http://localhost:8788/hashprice?block_height=975340
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
+import dns from "node:dns";
+import https from "node:https";
 import { subsidy, difficulty, hashprice, portWait, findPort, pickPlace, nearest, Fail, agree } from "./logic.mjs";
+
+// Some source hosts publish IPv6 records this server cannot route (geocoding-api.open-meteo.com
+// timed out under node fetch while curl fell back to IPv4 and answered 200). Prefer IPv4:
+// code-only change, gauge.yaml stays byte-identical, so the registered hash is untouched.
+dns.setDefaultResultOrder("ipv4first");
 
 const PORT = Number(process.env.PORT ?? 8788);
 const UA = { "User-Agent": "gauge-miner/1.0", "Digitraffic-User": "gauge-miner/1.0", "Accept-Encoding": "gzip" };
@@ -13,6 +20,28 @@ async function get(url, as = "json") {
   if (r.status === 404) throw new Fail(404, "not_found", `${new URL(url).host} has no such record`);
   if (!r.ok) throw new Error(`${new URL(url).host} answered ${r.status}`);
   return as === "text" ? r.text() : r.json();
+}
+
+// geocoding-api.open-meteo.com publishes an IPv6 record this server cannot route: node fetch
+// (undici) lands on it and dies with ETIMEDOUT while curl's Happy-Eyeballs fallback answers 200.
+// Probed 30 Nov 2026: raw TCP v4 ok, core https family:4 ok, fetch fails. So the geocode call
+// goes over core https, IPv4 only. Code-only: gauge.yaml stays byte-identical.
+function getJSONv4(url) {
+  return new Promise((resolve, reject) => {
+    const req = https.request(url, { family: 4, method: "GET", headers: { "User-Agent": UA["User-Agent"] }, timeout: 20_000 }, (r) => {
+      let body = "";
+      r.setEncoding("utf8");
+      r.on("data", (c) => (body += c));
+      r.on("end", () => {
+        if (r.statusCode === 404) return reject(new Fail(404, "not_found", `${new URL(url).host} has no such record`));
+        if (r.statusCode !== 200) return reject(new Error(`${new URL(url).host} answered ${r.statusCode}`));
+        try { resolve(JSON.parse(body)); } catch { reject(new Error(`${new URL(url).host} sent non-JSON`)); }
+      });
+    });
+    req.on("timeout", () => req.destroy(new Error(`${new URL(url).host} timed out`)));
+    req.on("error", reject);
+    req.end();
+  });
 }
 
 // ---- MINING_HASHPRICE_VERIFY_GENERAL ----
@@ -106,7 +135,7 @@ async function portCongestion(q) {
 async function temperature(q) {
   const location = (q.get("location") ?? "").trim().slice(0, 120);
   if (location.length < 2) throw new Fail(400, "invalid_params", "location is required: a place name such as Longreach, Queensland, Australia");
-  const geo = await get(`https://geocoding-api.open-meteo.com/v1/search?count=10&name=${encodeURIComponent(location.split(",")[0].trim())}`);
+  const geo = await getJSONv4(`https://geocoding-api.open-meteo.com/v1/search?count=10&name=${encodeURIComponent(location.split(",")[0].trim())}`);
   const place = pickPlace(geo.results, location);
   if (!place) throw new Fail(422, "location_not_found", `no place matches "${location}". Use a town name, optionally followed by its region and country.`);
   const lat = place.latitude.toFixed(4), lon = place.longitude.toFixed(4), now = Date.now();
