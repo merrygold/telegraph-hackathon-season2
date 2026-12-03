@@ -26,9 +26,9 @@ const KINDS = [
     unit: /^(us|usd|dollars?)\b/i, tolerance: { tolerance: 0.01 }, primary: 2867, corroborators: [5291, 2868],
     params: (t) => ({ symbol: t.match(/\bprice of ([A-Z]{2,6})\b/)[1] }),
   },
-  { // euros only: FX_NOW_EUR is the one FX intent probed. Miner 7370 answered the inverse (USD per EUR), so it is not listed.
+  { // euros only: FX_NOW_EUR is the one FX intent probed. Several miners report the inverse (USD per EUR: 7370 probed 11 Nov, 1401 and 1403 probed 3 Dec), so they sit at the back of the corroborator list.
     match: /dollar buys|exchange rate/i, mission: "03 Institutional Markets", intent: "FX_NOW_EUR", field: "rate",
-    unit: /^(eur|euros?)\b/i, tolerance: { tolerance: 0.01 }, primary: 1403, corroborators: [5291, 1401, 4856],
+    unit: /^(eur|euros?)\b/i, tolerance: { tolerance: 0.01 }, primary: 4856, corroborators: [5291, 1399, 1403],
     params: () => ({ currency: "EUR" }),
   },
   {
