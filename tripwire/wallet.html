@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Agent wallet — Tripwire</title>
+<meta name="description" content="Every on-chain transaction of the Tripwire agent wallet on Ethereum Sepolia — deposits, registrations, claims, payouts and one-cent payments — each linking to Etherscan.">
+<style>
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.5 system-ui, sans-serif; background: #101418; color: #e8eef2; }
+main { max-width: 880px; margin: 0 auto; padding: 28px 18px 60px; }
+h1 { font-size: 24px; margin: 0 0 6px; }
+h2 { font-size: 16px; margin: 30px 0 10px; }
+.lede { color: #a8b6c0; margin: 0 0 14px; }
+a { color: #7cc4ff; }
+.addr { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+.stats { display: flex; gap: 12px; flex-wrap: wrap; margin: 18px 0 6px; }
+.stats > div { background: #1a2027; border: 1px solid #2a333d; border-radius: 10px; padding: 10px 14px; min-width: 150px; }
+.cap { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: #8fa0ad; }
+.v { font-size: 20px; font-weight: 600; margin-top: 2px; }
+.rows { display: grid; gap: 6px; }
+.row { display: flex; gap: 12px; align-items: baseline; background: #1a2027; border: 1px solid #2a333d; border-radius: 8px; padding: 8px 12px; font-size: 13px; }
+.row .t { color: #8fa0ad; white-space: nowrap; font-size: 12px; }
+.row .what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.soft { color: #8fa0ad; font-size: 12px; }
+</style>
+</head>
+<body>
+<main>
+<h1>Agent wallet</h1>
+<p class="lede">Every transaction this wallet has ever sent on <b>Ethereum Sepolia</b>, newest first, each linking to the public record. Test tokens only — nothing here has real value.</p>
+<p class="addr"><span id="w-addr">…</span> · <a id="w-scan" href="#" target="_blank" rel="noopener">open the wallet on Etherscan →</a></p>
+<div class="stats">
+  <div><div class="cap">Test USDC</div><div class="v" id="w-usdc">…</div></div>
+  <div><div class="cap">Sepolia ETH</div><div class="v" id="w-eth">…</div></div>
+  <div><div class="cap">On-chain transactions</div><div class="v" id="w-count">…</div></div>
+</div>
+
+<h2>One-off acts — deposits, registrations, claims, swaps</h2>
+<div id="acts" class="rows"></div>
+
+<h2>Cover payouts — plain transfers, one per cover, ever</h2>
+<div id="payouts" class="rows"></div>
+
+<h2>Payments for answers <span class="soft">(x402 rail — each its own transaction)</span></h2>
+<div id="pays" class="rows"></div>
+
+<p class="soft">Answers paid on the escrow rail (24 November onward) have no transaction of their own: the one-cent charge lands in the epoch ledger, funded by the 3 December deposit above. Each of those answers still carries its receipt hash in the decision it belongs to.</p>
+<p class="soft"><a href="/">← back to Tripwire</a></p>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const el = (tag, text, cls) => { const n = document.createElement(tag); if (text != null) n.textContent = text; if (cls) n.className = cls; return n; };
+const link = (text, href) => { const a = el("a", text); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; };
+const short = (h) => h.slice(0, 10) + "…" + h.slice(-6);
+const when = (iso) => (iso ?? "").slice(0, 16).replace("T", " ") + " UTC";
+const clean = (s) => String(s).replace(/[^\x20-\x7e].*/, "").trim();
+const row = (parent, cells) => { const r = el("div", null, "row"); cells.forEach((c) => r.append(c)); parent.append(r); };
+(async () => {
+  const SCAN = "https://sepolia.etherscan.io";
+  try {
+    const w = await (await fetch("/api/wallet")).json();
+    const s = await (await fetch("/api/state")).json();
+    $("w-addr").textContent = w.wallet;
+    $("w-scan").href = SCAN + "/address/" + w.wallet;
+    if (s.balances) {
+      $("w-usdc").textContent = s.balances.usdc != null ? s.balances.usdc.toLocaleString("en-US", { maximumFractionDigits: 2 }) : "…";
+      $("w-eth").textContent = s.balances.eth != null ? s.balances.eth.toFixed(4) : "…";
+    }
+    $("w-count").textContent = w.acts.length + w.payouts.length + w.payments.length;
+    for (const a of w.acts) row($("acts"), [el("span", when(a.at), "t"), el("span", a.what, "what"), link(short(a.tx), SCAN + "/tx/" + a.tx)]);
+    for (const p of w.payouts) row($("payouts"), [el("span", when(p.at), "t"), el("span", `${p.usd} test USDC → ${short(p.to)} — ${p.cover}`, "what"), link(short(p.tx_hash), SCAN + "/tx/" + p.tx_hash)]);
+    for (const p of w.payments) row($("pays"), [el("span", when(p.at), "t"), el("span", (p.miner ? clean(p.miner) + " · " : "") + "$" + p.amount_usd.toFixed(2), "what"), link(short(p.tx_hash), SCAN + "/tx/" + p.tx_hash)]);
+  } catch {
+    $("acts").append(el("p", "Could not load the transaction list — is the server running?", "soft"));
+  }
+})();
+</script>
+</body>
+</html>

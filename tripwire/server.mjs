@@ -42,6 +42,26 @@ const readLines = (p) =>
 const covers = () =>
   readdirSync(here("./covers/")).filter((f) => f.endsWith(".json")).map((f) => JSON.parse(readFileSync(here("./covers/" + f), "utf8")));
 
+// The wallet's one-off on-chain acts, newest first — each verified on Sepolia. Per-answer payments and payouts come from the ledger files, not this list.
+const ACTS = [
+  { at: "2026-12-03T14:33:36Z", what: "Deposited 2.00 test USDC into the network escrow — this funds every one-cent answer", tx: "0x4b2231662680e01718cb7383e8e0af2919c94c8ccad26df94ceeb84805e50d8b" },
+  { at: "2026-12-03T14:33:24Z", what: "Approved the escrow contract to take test USDC", tx: "0x53f7c4f808164a7a68971187713a9412474e425c79e3ebd6ee41a0ab29f5a91b" },
+  { at: "2026-12-03T13:51:36Z", what: "Claimed Gauge's miner fees from the network (0.60 test USDC)", tx: "0xaddc7f7ad77a0fe513fb89121559b42dac121a5270269d80520a20c976409373" },
+  { at: "2026-12-03T12:30:00Z", what: "Deposited 2.00 test USDC into the registration contract's ledger — wrong diamond, withdraw after the deadline", tx: "0x0eed705575dfab6ac7123aa4de57e5efe9f270549a73d7b5447abec911ea0483" },
+  { at: "2026-12-03T12:29:36Z", what: "Approved the registration contract to take test USDC", tx: "0x04470bc8ad9967a4ed5b139b11126a5d1402510d5b2c87121d3e4fcc7fde6c3e" },
+  { at: "2026-11-30T18:08:12Z", what: "Claimed Gauge's miner fees from the network (0.50 test USDC)", tx: "0x5d3f79e52e915a61e0e220a407ad7a10eb1906f080018925a4478002fd01d3f2" },
+  { at: "2026-11-30T17:56:48Z", what: "Registered the Measure comparator WASM on-chain (module 502)", tx: "0xbb27c9e046b2ecb3a87e515d92d50c47127639c31622784c7b2e2bd28902e404" },
+  { at: "2026-11-30T17:55:36Z", what: "Swapped 25 test USDC to MACHINA", tx: "0xc45308c82c9bc48b1f71c6784bd3c23a717bb098590cfece218c80347f7fb4b2" },
+  { at: "2026-11-30T17:55:00Z", what: "Minted 10 test USDC", tx: "0x2b7a64c506f5cbfd60ea69f829df6facf52f489182b0b37dee21b50c884f8ba8" },
+  { at: "2026-11-30T17:54:36Z", what: "Minted 10 test USDC", tx: "0x76f23651e1f8af68e7aeb938fcc786942dd6128d8088640369dc0e2a5abb0a41" },
+  { at: "2026-11-30T17:54:24Z", what: "Minted 10 test USDC", tx: "0x70d1345b9f72a7531007568517760b43624e1e55245a0134399d003baaf7d377" },
+  { at: "2026-11-30T10:58:12Z", what: "Sent the first cover payout: 0.05 test USDC to the burn address", tx: "0x3a55034d9f0e6a8a8a1f72c8cba9a667b975e75f27f56631e67475d78be7304b" },
+  { at: "2026-11-24T12:16:48Z", what: "Deposited 0.50 test USDC into the escrow", tx: "0x3b2c6cb00bba9245f7c38790414f64583f94b34d129d40a6a3e50fd0436ad8dc" },
+  { at: "2026-11-24T12:16:36Z", what: "Approved the escrow contract to take test USDC", tx: "0xe8a5fa72323b417173203cc476504c335fb4d46d2a71409f96f35da1385667f2" },
+  { at: "2026-11-16T15:24:36Z", what: "Registered Gauge on-chain — registration 5291, the live one", tx: "0xa3002e28ec7d058471c4970df84a8f98f949273b56f7dbecbc8606923ffba907" },
+  { at: "2026-11-11T18:17:36Z", what: "Registered Gauge on-chain — first registration, superseded", tx: "0x0c3fba74c1f5fafc67623df706da65661630886191067d2b1844ea7f58f7b16b" },
+];
+
 let halted = null; // set when the agent stops itself, e.g. budget exhausted
 // The budget is per day, so a public demo that hits its cap comes back by itself.
 setInterval(() => { resetSpent(); halted = null; }, 86_400_000).unref();
@@ -110,6 +130,8 @@ createServer(async (req, res) => {
       return res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(readFileSync(here("./index.html")));
     if (req.method === "GET" && (u.pathname === "/landing" || u.pathname === "/home")) // the project showcase page
       return res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(readFileSync(here("./landing.html")));
+    if (req.method === "GET" && u.pathname === "/wallet") // every transaction the agent wallet ever sent, linked
+      return res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" }).end(readFileSync(here("./wallet.html")));
     if (req.method === "GET" && req.url === "/api/state") {
       const all = readLines("./decisions.jsonl");
       return json(res, 200, {
@@ -120,6 +142,23 @@ createServer(async (req, res) => {
         covers: covers(), totals: totals(all), disagreements: disagreements(all),
         decisions: all.slice(-50).reverse().map((d) => ({ ...d, id: idOf(d) })),
       });
+    }
+    if (req.method === "GET" && req.url === "/api/wallet") { // the wallet's whole on-chain history for the wallet page
+      const seen = new Set(), payments = [];
+      for (const r of readLines("./ledger.jsonl")) { // x402-rail answers each settled with their own on-chain payment
+        const t = r.receipt?.tx_hash;
+        if (!t || seen.has(t)) continue;
+        seen.add(t);
+        payments.push({ at: r.at, miner: r.body?.miner_name ?? (r.body?.miner_id != null ? "miner " + r.body.miner_id : null), amount_usd: (Number(r.receipt.amount_uusdc) || 0) / 1e6, tx_hash: t });
+      }
+      const payouts = [];
+      for (const d of readLines("./decisions.jsonl")) { // cover payouts are plain transfers
+        const t = d.payout?.tx_hash;
+        if (!t || seen.has(t)) continue;
+        seen.add(t);
+        payouts.push({ at: d.at, cover: d.cover, to: d.payout.to, usd: d.payout.usd, tx_hash: t });
+      }
+      return json(res, 200, { wallet: account.address, acts: ACTS, payments, payouts });
     }
     if (req.method === "GET" && req.url.startsWith("/api/decision/")) { // the permanent link of one decision
       const d = readLines("./decisions.jsonl").find((d) => idOf(d) === req.url.slice(14));
