@@ -10,6 +10,7 @@ import { sepolia } from "viem/chains";
 import { privateKeyToAccount } from "viem/accounts";
 
 const DIAMOND = "0x3624EB012B5E998BB57B6bE6C9Cfc9c4bc5eb99b";
+const ESCROW = "0x72a70e949362670Bf8bceAd24eFC5b8f950aa08b"; // the escrow payTo of the node's 402 challenges; deposits land in the ask ledger here, not on DIAMOND
 const MACHINA = "0xd68305cA83C7AF42A4F720144E7416fB53F8AaF4";
 const USDC = "0xcc194e1a843B658526D0D5C431f670028582Ae17";
 const ROUTER = "0x3bFA4769FB09eefC5a80d6E87c3B9C650f7Ae48E";
@@ -78,9 +79,9 @@ if (step === "swap") {
 } else if (step === "deposit") {
   const amount = BigInt(Math.round(Number(a) * 1e6));
   const bal = await client.readContract({ address: USDC, abi, functionName: "balanceOf", args: [account.address] });
-  console.log(`escrow deposit ${a} test USDC (wallet USDC balance ${Number(bal) / 1e6})`);
-  await allow(USDC, DIAMOND, amount);
-  await call(DIAMOND, "depositUSDC", [amount]);
+  console.log(`escrow deposit ${a} test USDC to ${ESCROW} (wallet USDC balance ${Number(bal) / 1e6})`);
+  await allow(USDC, ESCROW, amount);
+  await call(ESCROW, "depositUSDC", [amount]);
 } else {
   console.log("steps: swap <usdc> | deposit <usdc> | miner <yamlUrl> | wasm <PREFIX> <measureBaseUrl>");
 }
