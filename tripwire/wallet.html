@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Agent wallet — Tripwire</title>
 <meta name="description" content="Every on-chain transaction of the Tripwire agent wallet on Ethereum Sepolia — deposits, registrations, claims, payouts and one-cent payments — each linking to Etherscan.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect x='1' y='1' width='30' height='30' rx='8' fill='%23162034'/><path d='M6 19h15' stroke='%23eef2fb' stroke-width='2.4' stroke-linecap='round'/><path d='M21 19c2.4 0 3.9 1.6 4.6 4.2' stroke='%23eef2fb' stroke-width='2.4' stroke-linecap='round' opacity='.4'/><path d='M21 8.5v15' stroke='%23ffca53' stroke-width='2.4' stroke-linecap='round'/><circle cx='21' cy='19' r='2.7' fill='%23ffca53'/></svg>">
 <style>
 :root { color-scheme: dark; --bg:#0f1419; --panel:#171e26; --panel2:#1e2833; --line:#2a3542; --ink:#e8eef2; --soft:#93a4b3; --dim:#6d7f8e; --accent:#7cc4ff; --amber:#ffca53; --green:#5ad8a6; }
 * { box-sizing: border-box; }
@@ -70,13 +71,13 @@ footer { margin-top: 44px; }
   </div>
 
   <h2 id="acts">One-off acts — deposits, registrations, claims, swaps <span class="n" id="c-acts"></span></h2>
-  <div id="acts" class="rows"></div>
+  <div id="acts-rows" class="rows"></div>
 
   <h2 id="payouts">Cover payouts — one per cover, ever <span class="n" id="c-payouts"></span></h2>
-  <div id="payouts" class="rows"></div>
+  <div id="payouts-rows" class="rows"></div>
 
   <h2 id="pays">Payments for answers — x402 rail, each its own transaction <span class="n" id="c-pays"></span></h2>
-  <div id="pays" class="rows"></div>
+  <div id="pays-rows" class="rows"></div>
 
   <p class="soft" style="margin-top:26px">Answers paid on the escrow rail (24 November onward) have no transaction of their own: the one-cent charge lands in the epoch ledger, funded by the 3 December deposit above. Each of those answers still carries its receipt hash in the decision it belongs to.</p>
   <footer><p class="soft"><a href="/">← back to Tripwire</a> · <a href="/landing">about the project</a></p></footer>
@@ -103,22 +104,22 @@ const row = (parent, cls, cells) => { const r = el("div", null, "row " + cls); c
     $("c-acts").textContent = w.acts.length;
     $("c-payouts").textContent = w.payouts.length;
     $("c-pays").textContent = w.payments.length;
-    for (const a of w.acts) row($("acts"), "act", [el("span", when(a.at), "t"), el("span", a.what, "what"), link("", a.tx)]);
+    for (const a of w.acts) row($("acts-rows"), "act", [el("span", when(a.at), "t"), el("span", a.what, "what"), link("", a.tx)]);
     for (const p of w.payouts) {
       const what = el("span", null, "what");
       const b = el("span", p.usd + " USDC", "badge grn"); what.append(b, el("span", "→ " + p.to.slice(0, 10) + "… — " + p.cover));
-      row($("payouts"), "pout", [el("span", when(p.at), "t"), what, link("", p.tx_hash)]);
+      row($("payouts-rows"), "pout", [el("span", when(p.at), "t"), what, link("", p.tx_hash)]);
     }
     let day = null;
     for (const p of w.payments) {
       const d = dayOf(p.at);
-      if (d !== day) { day = d; $("pays").append(el("div", d, "day" + ($("pays").children.length ? "" : " first"))); }
+      if (d !== day) { day = d; $("pays-rows").append(el("div", d, "day" + ($("pays-rows").children.length ? "" : " first"))); }
       const what = el("span", null, "what");
       const b = el("span", "$" + p.amount_usd.toFixed(2), "badge usd"); what.append(b, el("span", p.miner ? clean(p.miner) : "a miner"));
-      row($("pays"), "pay", [el("span", when(p.at), "t"), what, link("", p.tx_hash)]);
+      row($("pays-rows"), "pay", [el("span", when(p.at), "t"), what, link("", p.tx_hash)]);
     }
   } catch {
-    $("acts").append(el("p", "Could not load the transaction list — is the server running?", "soft"));
+    $("acts-rows").append(el("p", "Could not load the transaction list — is the server running?", "soft"));
   }
 })();
 </script>
