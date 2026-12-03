@@ -9,21 +9,22 @@
 :root { color-scheme: dark; --bg:#0f1419; --panel:#171e26; --panel2:#1e2833; --line:#2a3542; --ink:#e8eef2; --soft:#93a4b3; --dim:#6d7f8e; --accent:#7cc4ff; --amber:#ffca53; --green:#5ad8a6; }
 * { box-sizing: border-box; }
 body { margin: 0; font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; background: var(--bg); color: var(--ink); }
+header.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 90%, transparent); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
+header.top .wrap { max-width: 900px; margin: 0 auto; padding: 16px 18px 12px; }
 main { max-width: 900px; margin: 0 auto; padding: 0 18px 70px; }
-h1 { font-size: 26px; margin: 20px 0 6px; letter-spacing: -.01em; }
+h1 { font-size: 25px; margin: 0 0 6px; letter-spacing: -.01em; }
 .lede { color: var(--soft); margin: 0 0 4px; }
 a { color: var(--accent); text-decoration: none; }
 a:hover { text-decoration: underline; }
-.top { position: sticky; top: 0; z-index: 5; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(8px); margin: 0 -18px; padding: 14px 18px 12px; border-bottom: 1px solid var(--line); }
 .addr { font-family: ui-monospace, Consolas, monospace; font-size: 13px; color: var(--soft); }
 .stats { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
 .stats > div { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 8px 14px; min-width: 140px; }
 .cap { font-size: 10px; text-transform: uppercase; letter-spacing: .09em; color: var(--dim); }
 .v { font-size: 19px; font-weight: 650; margin-top: 1px; }
-.jump { display: flex; gap: 8px; flex-wrap: wrap; margin: 18px 0 2px; }
+.jump { display: flex; gap: 8px; flex-wrap: wrap; margin: 20px 0 2px; }
 .jump a { font-size: 12px; font-weight: 600; border: 1px solid var(--line); border-radius: 999px; padding: 5px 13px; background: var(--panel); color: var(--soft); }
 .jump a:hover { color: var(--ink); text-decoration: none; border-color: var(--accent); }
-h2 { font-size: 15px; margin: 34px 0 10px; display: flex; align-items: center; gap: 9px; }
+h2 { font-size: 15px; margin: 34px 0 10px; display: flex; align-items: center; gap: 9px; scroll-margin-top: 170px; }
 h2 .n { font-size: 11px; color: var(--dim); border: 1px solid var(--line); border-radius: 999px; padding: 2px 9px; font-weight: 600; }
 .rows { display: grid; gap: 5px; }
 .row { display: grid; grid-template-columns: 122px 1fr auto; gap: 4px 14px; align-items: baseline; background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 9px 13px; font-size: 13px; transition: background .15s; }
@@ -40,7 +41,6 @@ h2 .n { font-size: 11px; color: var(--dim); border: 1px solid var(--line); borde
 .day { grid-column: 1 / -1; font-size: 11px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--dim); padding: 14px 2px 3px; border-top: 1px dashed var(--line); }
 .day.first { border-top: 0; padding-top: 3px; }
 .soft { color: var(--soft); font-size: 12.5px; }
-h2, .rows, .jump { scroll-margin-top: 150px; }
 footer { margin-top: 44px; }
 @media (max-width: 640px) {
   .row { grid-template-columns: 1fr auto; }
@@ -50,8 +50,8 @@ footer { margin-top: 44px; }
 </style>
 </head>
 <body>
-<div class="top">
-  <main>
+<header class="top">
+  <div class="wrap">
     <h1>Agent wallet</h1>
     <p class="lede">Every transaction this wallet has ever sent on <b>Ethereum Sepolia</b>, newest first, each linking to the public record. Test tokens only — nothing here has real value.</p>
     <p class="addr"><span id="w-addr">…</span> · <a id="w-scan" href="#" target="_blank" rel="noopener">open the wallet on Etherscan →</a></p>
@@ -60,8 +60,8 @@ footer { margin-top: 44px; }
       <div><div class="cap">Sepolia ETH</div><div class="v" id="w-eth">…</div></div>
       <div><div class="cap">On-chain transactions</div><div class="v" id="w-count">…</div></div>
     </div>
-  </main>
-</div>
+  </div>
+</header>
 <main>
   <div class="jump">
     <a href="#acts">One-off acts</a>
