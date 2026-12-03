@@ -459,7 +459,7 @@
 <script src="https://cdn.jsdelivr.net/npm/motion@12.23.24/dist/motion.js"></script>
 
 <script>
-const NODE = "https://devnode.telegraphprotocol.com", SCAN = "https://sepolia.etherscan.io";
+const NODE = "https://devnode.telegraphprotocol.com", SCAN = "https://sepolia.etherscan.io", ESCROW_DEPOSIT = "0x4b2231662680e01718cb7383e8e0af2919c94c8ccad26df94ceeb84805e50d8b"; // ponytail: names the deposit funding the escrow rail; a future top-up must update this
 const $ = (id) => document.getElementById(id);
 const el = (tag, text, cls) => { const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; };
 const link = (text, href) => { const a = el("a", text); a.href = href; a.target = "_blank"; a.rel = "noopener"; return a; };
@@ -645,7 +645,7 @@ function chain(d, animate) {
     const row = (k, node) => { const dd = el("dd"); dd.append(node); dl.append(el("dt", k), dd); };
     if (!a.result && a.error) row("Reason", String(a.error).slice(0, 200));
     if (a.tx_hash) row("Payment", link(short(a.tx_hash), `${SCAN}/tx/${a.tx_hash}`));
-    else if (a.rail) row("Payment", "escrow rail · charged at the epoch close" + (a.epoch != null ? " · epoch " + a.epoch : ""));
+    else if (a.rail) { const w = el("span"); w.append("escrow rail · charged at the epoch close" + (a.epoch != null ? " · epoch " + a.epoch : "") + " · funded by deposit ", link(short(ESCROW_DEPOSIT), `${SCAN}/tx/${ESCROW_DEPOSIT}`)); row("Payment", w); }
     if (a.receipt_hash) row("Receipt", short(a.receipt_hash));
     if (a.signal_hash) row("Stored answer", link(short(a.signal_hash), `${NODE}/engine/v1/signal/${a.signal_hash}`));
     b.append(h, val, dl); c.append(b);
