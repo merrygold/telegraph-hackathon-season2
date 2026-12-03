@@ -1,6 +1,7 @@
 // On-chain steps for Gauge (miner) and Tripwire Measure (comparator), on Ethereum Sepolia.
 // Every step simulates first and only sends with --send.
 //   node --env-file=.env register.mjs swap 8                         buy MACHINA with 8 test USDC (bonds)
+//   node --env-file=.env register.mjs deposit 2                      fund the Telegraph escrow ledger with 2 test USDC (paid answers)
 //   node --env-file=.env register.mjs miner https://gauge.example.com/gauge.yaml
 //   node --env-file=.env register.mjs wasm MINING_HASHPRICE_VERIFY https://measure.example.com
 // Add --send to any of them to transact.
@@ -19,6 +20,7 @@ const abi = parseAbi([
   "function exactInputSingle((address tokenIn,address tokenOut,uint24 fee,address recipient,uint256 amountIn,uint256 amountOutMinimum,uint160 sqrtPriceLimitX96)) payable returns (uint256)",
   "function registerMiner(string,bytes32,address,uint256,string[]) returns (uint256)",
   "function registerWasm(bytes32,string,string,address,string) returns (uint256)",
+  "function depositUSDC(uint256)",
 ]);
 
 const account = privateKeyToAccount(process.env.EVM_PRIVATE_KEY);
@@ -73,6 +75,12 @@ if (step === "swap") {
   console.log(`prefix ${a}\nkeccak256 ${keccak256(wasm)}`);
   await allow(MACHINA, DIAMOND, 2n * 10n ** 19n);
   await call(DIAMOND, "registerWasm", [keccak256(wasm), `${base}/tripwire_measure.wasm`, a, account.address, `${base}/runnable`]);
+} else if (step === "deposit") {
+  const amount = BigInt(Math.round(Number(a) * 1e6));
+  const bal = await client.readContract({ address: USDC, abi, functionName: "balanceOf", args: [account.address] });
+  console.log(`escrow deposit ${a} test USDC (wallet USDC balance ${Number(bal) / 1e6})`);
+  await allow(USDC, DIAMOND, amount);
+  await call(DIAMOND, "depositUSDC", [amount]);
 } else {
-  console.log("steps: swap <usdc> | miner <yamlUrl> | wasm <PREFIX> <measureBaseUrl>");
+  console.log("steps: swap <usdc> | deposit <usdc> | miner <yamlUrl> | wasm <PREFIX> <measureBaseUrl>");
 }

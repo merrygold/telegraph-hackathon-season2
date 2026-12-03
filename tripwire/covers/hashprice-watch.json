@@ -12,11 +12,11 @@
     "tolerance": 0.02
   },
   "corroborators": [
-    4283,
-    71083,
-    9002,
-    302
+    5291,
+    4859,
+    5710,
+    5711
   ],
-  "primary": 71083,
+  "primary": 4859,
   "watch": true
 }

@@ -11,11 +11,11 @@
     "threshold": 38,
     "abs_tolerance": 1
   },
-  "primary": 78214,
+  "primary": 5057,
   "corroborators": [
-    4283,
-    78214,
-    20260828
+    5291,
+    5316,
+    5370
   ],
   "watch": true
 }

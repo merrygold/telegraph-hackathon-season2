@@ -2,7 +2,7 @@
   "name": "Hashprice floor cover: pays if hashprice at the settlement block is under 45,000 sats per PH/s per day",
   "mission": "12 Mining & Power",
   "intent": "MINING_HASHPRICE_VERIFY_GENERAL",
-  "primary": "71083",
+  "primary": "4859",
   "params": {
     "block_height": 975340
   },
@@ -14,10 +14,10 @@
     "always": true
   },
   "corroborators": [
-    4283,
-    71083,
-    9002,
-    302
+    5291,
+    4859,
+    5710,
+    5711
   ],
   "payout": {
     "to": "0x000000000000000000000000000000000000dEaD",
